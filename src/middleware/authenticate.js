@@ -1,15 +1,22 @@
 import createHttpError from 'http-errors';
+import { isValidObjectId } from 'mongoose';
 import { Session } from '../models/session.js';
 import { User } from '../models/user.js';
 
 export const authenticate = async (req, res, next) => {
-  const { accessToken } = req.cookies;
+  const { sessionId, accessToken } = req.cookies;
 
   if (!accessToken) {
     throw createHttpError(401, 'Missing access token');
   }
 
-  const session = await Session.findOne({ accessToken });
+  // cookie-parser перетворює значення з префіксом "j:" на об'єкти,
+  // тому приймаємо лише рядки, щоб не пропустити оператори MongoDB у запит
+  if (typeof accessToken !== 'string' || !isValidObjectId(sessionId)) {
+    throw createHttpError(401, 'Session not found');
+  }
+
+  const session = await Session.findOne({ _id: sessionId, accessToken });
 
   if (!session) {
     throw createHttpError(401, 'Session not found');

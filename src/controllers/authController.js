@@ -1,5 +1,6 @@
 import createHttpError from 'http-errors';
 import bcrypt from 'bcrypt';
+import { isValidObjectId } from 'mongoose';
 import { User } from '../models/user.js';
 import { Session } from '../models/session.js';
 import { createSession, setSessionCookies } from '../services/auth.js';
@@ -49,7 +50,7 @@ export const loginUser = async (req, res) => {
 export const refreshUserSession = async (req, res) => {
   const { sessionId, refreshToken } = req.cookies;
 
-  if (!sessionId || !refreshToken) {
+  if (!isValidObjectId(sessionId) || typeof refreshToken !== 'string') {
     throw createHttpError(401, 'Session not found');
   }
 
@@ -80,7 +81,7 @@ export const refreshUserSession = async (req, res) => {
 export const logoutUser = async (req, res) => {
   const { sessionId } = req.cookies;
 
-  if (sessionId) {
+  if (isValidObjectId(sessionId)) {
     await Session.deleteOne({ _id: sessionId });
   }
 
